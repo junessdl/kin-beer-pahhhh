@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ກິນເບຍບໍ່? 🍺</title>
+<link href="https://fonts.googleapis.com/css2?family=Phetsarath+OT&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width:100%; height:100%; overflow:hidden; touch-action:none; background:#fff5fb; }
+  body { font-family:'Phetsarath OT','Noto Sans Lao',serif; }
+
+  .bg {
+    position:fixed; inset:0; z-index:0;
+    background:linear-gradient(135deg,#fff0f8,#f5f0ff,#f0f6ff,#fffbf0);
+    background-size:400% 400%;
+    animation:bgshift 8s ease infinite;
+  }
+  @keyframes bgshift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+  .bubble { position:fixed; border-radius:50%; z-index:0; pointer-events:none; animation:rise linear infinite; }
+  @keyframes rise { 0%{transform:translateY(110vh) scale(1);opacity:.5} 100%{transform:translateY(-10vh) scale(1.2);opacity:0} }
+
+  .scene {
+    position:relative; z-index:1;
+    width:100%; height:100dvh;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:2rem; padding:2rem; text-align:center;
+  }
+
+  .beer {
+    font-size:clamp(72px,20vw,96px);
+    animation:wobble 2s ease-in-out infinite;
+    filter:drop-shadow(0 8px 16px rgba(251,191,36,.4));
+  }
+  @keyframes wobble { 0%,100%{transform:rotate(-5deg) translateY(0)} 50%{transform:rotate(5deg) translateY(-10px)} }
+
+  .question {
+    font-size:clamp(38px,11vw,56px); font-weight:700;
+    background:linear-gradient(135deg,#f472b6,#a78bfa,#60a5fa);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    line-height:1.3; letter-spacing:1px;
+    filter:drop-shadow(0 2px 10px rgba(167,139,250,.2));
+  }
+
+  #btn-yes {
+    font-family:'Phetsarath OT','Noto Sans Lao',serif;
+    font-size:clamp(30px,8vw,40px); font-weight:700;
+    padding:18px 70px; border-radius:100px; border:none;
+    background:linear-gradient(135deg,#f472b6,#a78bfa);
+    color:#fff; cursor:pointer; letter-spacing:1px;
+    box-shadow:0 8px 28px rgba(244,114,182,.5);
+    transition:transform .1s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #btn-yes:active { transform:scale(.94); }
+
+  #btn-no {
+    font-family:'Phetsarath OT','Noto Sans Lao',serif;
+    font-size:clamp(22px,6vw,28px); font-weight:700;
+    padding:14px 44px; border-radius:100px;
+    border:2.5px dashed #d1d5db;
+    background:rgba(255,255,255,.85);
+    color:#9ca3af; cursor:pointer; letter-spacing:1px;
+    backdrop-filter:blur(6px);
+    position:fixed; left:50%; top:72%;
+    transform:translate(-50%,-50%);
+    transition:left .1s cubic-bezier(.2,0,.2,1), top .1s cubic-bezier(.2,0,.2,1);
+    pointer-events:auto; white-space:nowrap; z-index:10;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  .esc-msg {
+    font-size:clamp(15px,4.5vw,20px); color:#a78bfa;
+    min-height:28px; font-style:italic; letter-spacing:.5px;
+    animation:fadein .3s ease;
+  }
+  @keyframes fadein { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+  .success {
+    display:none; flex-direction:column;
+    align-items:center; justify-content:center; gap:1.6rem;
+    position:fixed; inset:0; z-index:100;
+    background:linear-gradient(160deg,#fff0f8,#f5f0ff,#f0f8ff);
+    padding:2rem; text-align:center;
+  }
+  .s-emoji { font-size:clamp(72px,20vw,96px); animation:pop .5s cubic-bezier(.2,0,.2,1.5) both; }
+  @keyframes pop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+  .s-title {
+    font-size:clamp(40px,11vw,56px); font-weight:700;
+    background:linear-gradient(135deg,#f472b6,#a78bfa);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .s-sub { font-size:clamp(20px,5.5vw,26px); color:#7c3aed; line-height:1.6; }
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+
+<div class="scene" id="main-page">
+  <div class="beer">🍺</div>
+  <div class="question">ກິນເບຍບໍ່?</div>
+  <button id="btn-yes" onclick="sayYes()">ກິນ</button>
+  <div class="esc-msg" id="esc-msg"></div>
+</div>
+
+<button id="btn-no" onclick="tryNo()">ບໍ່ກິນ</button>
+
+<div class="success" id="success-page">
+  <div class="s-emoji">🍺🎉</div>
+  <div class="s-title">ດີຫຼາຍ!</div>
+  <div class="s-sub">ເຈິກັນມື້ແລງໄອ້ອ້ວນ 😄</div>
+</div>
+
+<script>
+// bubbles
+const bc=['#f9a8d4','#c4b5fd','#93c5fd','#fcd34d','#6ee7b7'];
+for(let i=0;i<14;i++){
+  const b=document.createElement('div');
+  b.className='bubble';
+  const s=18+Math.random()*48;
+  b.style.cssText=`width:${s}px;height:${s}px;background:${bc[i%bc.length]};opacity:${.1+Math.random()*.18};left:${Math.random()*100}%;animation-duration:${6+Math.random()*9}s;animation-delay:${-Math.random()*12}s;`;
+  document.body.appendChild(b);
+}
+
+const btnNo=document.getElementById('btn-no');
+const escMsg=document.getElementById('esc-msg');
+let escCount=0;
+const msgs=["ກິນສາ! 😏","ກິນໂລດນ້າາາາາ!","ບໍ່ກິນມື້ນີ້ ມື້ນີ້ກາຕ້ອງກິນຄືເກົ່າ!","ກິນນນນນ? 👀","ໝົດຫວັງລະແດກສະ","ແດກສິ! 🍺"];
+
+function runAway(nx,ny){
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const bw=btnNo.offsetWidth+40,bh=btnNo.offsetHeight+40;
+  let x,y,tries=0;
+  do {
+    x=bw/2+Math.random()*(vw-bw); y=bh/2+Math.random()*(vh-bh);
+    const dx=x-nx,dy=y-ny;
+    tries++;
+    if(Math.sqrt(dx*dx+dy*dy)>140||tries>40)break;
+  } while(true);
+  btnNo.style.left=x+'px'; btnNo.style.top=y+'px';
+  btnNo.style.transform='translate(-50%,-50%)';
+  escCount++;
+  escMsg.textContent=msgs[Math.min(escCount-1,msgs.length-1)];
+}
+
+// touch — escape BEFORE finger lands
+document.addEventListener('touchstart',function(e){
+  const t=e.touches[0];
+  const r=btnNo.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const dx=t.clientX-cx,dy=t.clientY-cy;
+  if(Math.sqrt(dx*dx+dy*dy)<130){ runAway(t.clientX,t.clientY); e.preventDefault(); }
+},{passive:false});
+
+document.addEventListener('touchmove',function(e){
+  const t=e.touches[0];
+  const r=btnNo.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const dx=t.clientX-cx,dy=t.clientY-cy;
+  if(Math.sqrt(dx*dx+dy*dy)<110) runAway(t.clientX,t.clientY);
+},{passive:true});
+
+// mouse fallback
+document.addEventListener('mousemove',function(e){
+  const r=btnNo.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const dx=e.clientX-cx,dy=e.clientY-cy;
+  if(Math.sqrt(dx*dx+dy*dy)<140) runAway(e.clientX,e.clientY);
+});
+
+function tryNo(){ runAway(window.innerWidth/2,window.innerHeight/2); }
+
+function sayYes(){
+  btnNo.style.display='none';
+  document.getElementById('success-page').style.display='flex';
+  confetti();
+}
+
+function confetti(){
+  const cols=['#f472b6','#a78bfa','#60a5fa','#fbbf24','#34d399'];
+  const s=document.createElement('style');
+  s.textContent='@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}';
+  document.head.appendChild(s);
+  for(let i=0;i<70;i++){
+    const el=document.createElement('div');
+    const size=6+Math.random()*9;
+    el.style.cssText=`position:fixed;z-index:200;pointer-events:none;width:${size}px;height:${size}px;border-radius:${Math.random()>.5?'50%':'3px'};background:${cols[Math.floor(Math.random()*cols.length)]};left:${Math.random()*100}vw;top:-12px;animation:fall ${1.4+Math.random()*2}s ${Math.random()*.9}s linear forwards;`;
+    document.body.appendChild(el);
+  }
+}
+</script>
+</body>
+</html>
